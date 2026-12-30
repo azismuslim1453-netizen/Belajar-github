@@ -1,37 +1,320 @@
-
 <!DOCTYPE html>
 <html lang="id">
-<head> 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Website Pertamaku</title>
-    <link rel="stylesheet" href="style.css">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keuanganku</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f0f4f2;
+  font-family: Arial, sans-serif;
+  color: #24352c;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+h1 { margin-bottom: 5px; }
+
+.subtitle {
+  color: #718078;
+  margin-top: 0;
+}
+
+.balance {
+  background: #145c3b;
+  color: white;
+  padding: 22px;
+  border-radius: 16px;
+  margin: 20px 0;
+}
+
+.balance small { color: #c8e5d5; }
+
+.amount {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  display: flex;
+  gap: 10px;
+}
+
+.summary div {
+  flex: 1;
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary small {
+  display: block;
+  color: #718078;
+  margin-bottom: 8px;
+}
+
+.panel {
+  background: white;
+  padding: 18px;
+  border-radius: 14px;
+  margin-top: 18px;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+input, select {
+  border: 1px solid #dce5df;
+  background: white;
+}
+
+button {
+  border: none;
+  background: #16834a;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.transaction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #edf0ed;
+  padding: 13px 0;
+}
+
+.transaction small {
+  display: block;
+  color: #718078;
+  margin-top: 5px;
+}
+
+.delete {
+  width: auto;
+  margin: 0;
+  padding: 8px 10px;
+  background: #fce8e8;
+  color: #bb3030;
+}
+
+.income { color: #16834a; }
+.expense { color: #d04444; }
+
+.empty {
+  color: #89958e;
+  text-align: center;
+  padding: 20px 0;
+}
+</style>
 </head>
+
 <body>
+<div class="container">
 
-    <h1>Halo, Sinta Mustika!</h1>
+  <h1>💰 Keuanganku</h1>
+  <p class="subtitle">Catatan keuangan pribadi</p>
 
-    <h2>Selamat Datang</h2>
+  <div class="balance">
+    <small>TOTAL SALDO</small>
+    <div class="amount" id="saldo">Rp0</div>
+  </div>
 
-    <p>
-        Ini adalah website pertama suamimu.
-        Suamimu sedang belajar coding dari HP Android.
-        Dan selamat hari jadi pernikahan Kita yang ke-empat.
-    
-    </p>
+  <div class="summary">
+    <div>
+      <small>📈 Pemasukan</small>
+      <strong class="income" id="pemasukan">Rp0</strong>
+    </div>
+    <div>
+      <small>📉 Pengeluaran</small>
+      <strong class="expense" id="pengeluaran">Rp0</strong>
+    </div>
+  </div>
 
-    <p>
-        Suamimu sangat mencintaimu, Sinta
-    </p>
-    <h2 id="judul">Sekali lagi, sangat mencintaimu.. </h2>
+  <div class="panel">
+    <h3>Tambah Transaksi</h3>
 
-<button onclick="ubahTulisan()">
-    Aku sangat mencintaimu, Sinta
-</button>
+    <form id="form">
+      <select id="jenis">
+        <option value="masuk">Pemasukan</option>
+        <option value="keluar">Pengeluaran</option>
+      </select>
 
-    <script src="script.js"></script>
+      <input id="keterangan"
+        placeholder="Contoh: Gaji, belanja, bensin"
+        required>
+
+      <input id="nominal" type="number"
+        placeholder="Nominal rupiah"
+        min="1" step="1" required>
+
+      <input id="tanggal" type="date" required>
+
+      <button type="submit">+ Simpan Transaksi</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>Riwayat Transaksi</h3>
+    <div id="daftar"></div>
+  </div>
+
+</div>
+
+<script>
+const formatRupiah = angka =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(angka);
+
+let transaksi = [];
+
+try {
+  transaksi = JSON.parse(
+    localStorage.getItem("keuanganku")
+  ) || [];
+  if (!Array.isArray(transaksi)) transaksi = [];
+} catch {
+  transaksi = [];
+}
+
+const form = document.getElementById("form");
+const tanggal = document.getElementById("tanggal");
+
+tanggal.value = new Date().toLocaleDateString("en-CA");
+
+function simpan() {
+  localStorage.setItem(
+    "keuanganku",
+    JSON.stringify(transaksi)
+  );
+}
+
+function tampilkan() {
+  let masuk = 0;
+  let keluar = 0;
+
+  transaksi.forEach(item => {
+    if (item.jenis === "masuk") {
+      masuk += item.nominal;
+    } else {
+      keluar += item.nominal;
+    }
+  });
+
+  document.getElementById("saldo").textContent =
+    formatRupiah(masuk - keluar);
+
+  document.getElementById("pemasukan").textContent =
+    formatRupiah(masuk);
+
+  document.getElementById("pengeluaran").textContent =
+    formatRupiah(keluar);
+
+  const daftar = document.getElementById("daftar");
+  daftar.innerHTML = "";
+
+  if (transaksi.length === 0) {
+    daftar.innerHTML =
+      '<p class="empty">Belum ada transaksi.</p>';
+    return;
+  }
+
+  [...transaksi].reverse().forEach(item => {
+    const baris = document.createElement("div");
+    baris.className = "transaction";
+
+    const info = document.createElement("div");
+    const nama = document.createElement("strong");
+    nama.textContent = item.keterangan;
+
+    const tanggalItem = document.createElement("small");
+    tanggalItem.textContent = item.tanggal;
+
+    info.append(nama, tanggalItem);
+
+    const kanan = document.createElement("div");
+    const nilai = document.createElement("strong");
+    nilai.className =
+      item.jenis === "masuk" ? "income" : "expense";
+
+    nilai.textContent =
+      (item.jenis === "masuk" ? "+" : "-") +
+      formatRupiah(item.nominal);
+
+    const hapus = document.createElement("button");
+    hapus.className = "delete";
+    hapus.textContent = "Hapus";
+
+    hapus.onclick = () => {
+      if (confirm("Hapus transaksi ini?")) {
+        transaksi = transaksi.filter(
+          data => data.id !== item.id
+        );
+        simpan();
+        tampilkan();
+      }
+    };
+
+    kanan.append(nilai, hapus);
+    baris.append(info, kanan);
+    daftar.appendChild(baris);
+  });
+}
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const nominal = Number(
+    document.getElementById("nominal").value
+  );
+
+  const keterangan =
+    document.getElementById("keterangan").value.trim();
+
+  if (!Number.isSafeInteger(nominal) ||
+      nominal <= 0 || !keterangan || !tanggal.value) {
+    alert("Periksa kembali data transaksi.");
+    return;
+  }
+
+  transaksi.push({
+    id: Date.now() + Math.random(),
+    jenis: document.getElementById("jenis").value,
+    keterangan: keterangan,
+    nominal: nominal,
+    tanggal: tanggal.value
+  });
+
+  simpan();
+  form.reset();
+  tanggal.value = new Date().toLocaleDateString("en-CA");
+  tampilkan();
+
+  alert("Transaksi berhasil disimpan!");
+});
+
+tampilkan();
+</script>
 </body>
-        <button onclick="sapaPengunjung()">
-    Klik Saya!
-        </button>
 </html>
